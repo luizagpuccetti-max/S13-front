@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>Gerenciamento de Consultas</title>
+
+    <style>
+
+        body{
+            font-family: Arial, sans-serif;
+            background: white;
+            padding: 30px;
+        }
+
+        .container{
+            width: 700px;
+            margin: auto;
+        }
+
+        h1{
+            text-align: center;
+            color: purple;
+        }
+
+        input{
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        button{
+            background: purple;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin-top: 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover{
+            background: #6a0dad;
+        }
+
+        table{
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        th{
+            background: purple;
+            color: white;
+            padding: 10px;
+        }
+
+        td{
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: center;
+        }
+
+    </style>
+
+</head>
+<body>
+    
+    <div class="container">
+
+        <h1>Gerenciamento de Consultas</h1>
+
+        <input type="text" id="name" placeholder="Nome Completo">
+        <input type="text" id="telefone" placeholder="Telefone">
+        <input type="text" id="especialidade" placeholder="Especialidade">
+
+        <button type="submit" onclick="salvarAgendamento()">
+            Salvar Agendamento
+        </button>
+        
+        <button class="botao" onclick="baixarTXT()">
+            Baixar Arquivo Txt
+        </button>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Telefone</th>
+                    <th>Especialidade</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            
+            <tbody id="listaAgendamentos">
+                
+            </tbody>
+        </table>
+
+    </div>
+
+    <script>
+
+        let indexEdicao = -1;
+
+        // CARREGAR DADOS
+        function carregarAgendamentos(){
+
+            let agendamentos = 
+            JSON.parse(localStorage.getItem("agendamento")) || [];
+
+            let tabela = 
+            document.getElementById("listaAgendamentos");
+
+            tabela.innerHTML = "";
+
+            agendamentos.forEach((agendamento, index) => {
+                
+                tabela.innerHTML += `
+                    <tr>
+                        <td>${agendamento.name}</td>
+                        <td>${agendamento.telefone}</td>
+                        <td>${agendamento.especialidade}</td>
+                        <td>
+                            
+                            <button class="editar"
+                            onclick="editarAgendamento(${index})">
+                            Editar
+                            </button>
+
+                            <button class="deletar"
+                            onclick="excluirAgendamento(${index})">
+                            Excluir
+                            </button>
+
+                        </td>
+                    </tr>
+                `;
+
+            });
+
+        }
+
+        // SALVAR AGENDAMENTO
+        function salvarAgendamento(){
+
+            const name = 
+            document.getElementById('name').value;
+
+            const telefone = 
+            document.getElementById('telefone').value;
+
+            const especialidade = 
+            document.getElementById('especialidade').value;
+
+            if(name === "" || telefone === "" || especialidade === ""){
+                alert("Preencha todos os campos")
+                return;
+            }
+
+            let agendamentos = 
+            JSON.parse(localStorage.getItem('agendamento')) || [];
+
+            const novoAgendamento = {
+                name,
+                telefone,
+                especialidade
+            };
+
+            // ALTERAÇÃO
+            if(indexEdicao >= 0){
+
+                agendamentos[indexEdicao] = novoAgendamento;
+
+                indexEdicao = -1;
+
+            }else{
+
+                // NOVO CADASTRO
+                agendamentos.push(novoAgendamento);
+
+            }
+
+            localStorage.setItem(
+                "agendamento",
+                JSON.stringify(agendamentos)
+            );
+
+            limparCampos();
+
+            carregarAgendamentos();
+
+        }
+
+        // EDITAR
+        function editarAgendamento(index){
+
+            let agendamentos = 
+            JSON.parse(localStorage.getItem('agendamento')) || [];
+
+            document.getElementById('name').value = 
+            agendamentos[index].name;
+
+            document.getElementById('telefone').value = 
+            agendamentos[index].telefone;
+
+            document.getElementById('especialidade').value = 
+            agendamentos[index].especialidade;
+
+            indexEdicao = index;
+
+        }
+
+        // EXCLUIR
+        function excluirAgendamento(index){
+
+            let agendamentos = 
+            JSON.parse(localStorage.getItem('agendamento')) || [];
+
+            agendamentos.splice(index, 1);
+
+            localStorage.setItem(
+                "agendamento",
+                JSON.stringify(agendamentos)
+            );
+
+            carregarAgendamentos();
+
+        }
+
+        // LIMPAR CAMPOS
+        function limparCampos(){
+
+            document.getElementById('name').value = "";
+            document.getElementById('telefone').value = "";
+            document.getElementById('especialidade').value = "";
+
+        }
+
+        // BAIXAR TXT
+        function baixarTXT(){
+
+            let agendamentos = 
+            JSON.parse(localStorage.getItem('agendamento')) || [];
+
+            if(agendamentos.length === 0){
+                alert("Nenhum agendamento cadastrado");
+                return;
+            }
+
+            let texto = "==== AGENDAMENTOS ====\n\n";
+
+            agendamentos.forEach((agendamento, index) => {
+                
+                texto += 
+                `Agendamento ${index + 1}:\n` +
+                `Nome: ${agendamento.name}\n` +
+                `Telefone: ${agendamento.telefone}\n` +
+                `Especialidade: ${agendamento.especialidade}\n\n`;
+
+            });
+
+            const blob = new Blob(
+                [texto],
+                { type: "text/plain" }
+            );
+
+            let link = 
+            document.createElement("a");
+
+            link.href = 
+            URL.createObjectURL(blob);
+
+            link.download = 
+            "agendamentos.txt";
+
+            link.click();
+
+        }
+
+        // INICIAR SISTEMA
+        carregarAgendamentos();
+
+    </script>
+    
+</body>
+</html>
